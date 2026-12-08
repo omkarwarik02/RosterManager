@@ -1,0 +1,125 @@
+import { type Employee, type Process, type Assignment, type Holiday, type Leave, type RosterEntry, type Conflict, type RosterResult } from "./types";
+import { getMonthDays, getWeeks, isProcessOpen } from "./calendar";
+import type { RosterStatus } from "./types/types";
+
+
+
+export type ScheduleInput = {
+    month:string;
+    employees:Employee[];
+    processes:Process[];
+    assignments:Assignment[];
+    holidays:Holiday[];
+    leaves:Leave[];
+    manualEntries:RosterEntry[];
+}
+
+const makeEntry = (employeeId:number, date:string, status:RosterStatus):RosterEntry =>({
+ employee_id:employeeId,
+ date,
+ status,
+ is_manual:false,
+ cover_process_id:null,
+ note:null,
+})
+
+
+const key = (employeeId:number, date:string) => `${employeeId}|${date}`;
+
+export function generateRoster(input:ScheduleInput): RosterResult{
+
+const {month,employees,processes, assignments, holidays, leaves, manualEntries } = input;
+
+const days = getMonthDays(month);
+const weeks = getWeeks(days);
+
+const holidaySet = new Set(holidays.map((h) => h.date));
+
+const processById = new Map<number, Process>();
+for(const p of processes){
+    processById.set(p.id, p)
+}
+
+const employeeProcesses = new Map<number,Process[]>();
+const processEmployees = new Map<number, number[]>();
+for(const a of assignments){
+    if(a.is_backup) continue;
+    const process = processById.get(a.process_id);
+    if(!process) continue;
+    const list = employeeProcesses.get(a.employee_id) ?? [];
+    list.push(process);
+    employeeProcesses.set(a.employee_id, list);  
+    const ids = processEmployees.get(a.process_id) ?? [];
+    ids?.push(a.employee_id);
+    processEmployees.set(process,ids);
+}
+
+const approvedLeaves = new Map<string, Leave>();
+for(const l of leaves){
+    if(l.status !== "APPROVED") continue;
+
+    approvedLeaves.set(key(l.employee_id, l.date),l)
+}
+
+const manualMap = new Map<string,RosterEntry>();
+for(const m of manualEntries){
+    manualMap.set(key(m.employee_id,m.date),m);
+}
+
+const grid = new Map<string, RosterEntry>();
+const conflicts: Conflict[] = [];
+const activeEmployees = employees.filter((e) => e.is_active)
+
+
+for(const emp of activeEmployees){
+    const myProcesses = employeeProcesses.get(emp.id) ?? [];
+
+    for(const date of days){
+        const k = key(emp.id, date);
+
+        const manual = manualMap.get(k);
+        if(manual){
+            grid.set(k,manual);
+            continue;
+        }
+
+        const Leave = approvedLeaves.get(k);
+        if(Leave){
+            grid.set(k,makeEntry(emp.id,date,Leave.type));
+            continue;
+        }
+
+        if(myProcesses.length === 0){
+            grid.set(k,makeEntry(emp.id,date, "WORK"));
+            continue;
+        }
+        const anyOpen = myProcesses.some((p) => isProcessOpen(p,date,holidaySet));
+        if(!anyOpen){
+            const status = holidaySet.has(date) ? "HOLIDAY": "WEEK_OFF";
+            grid.set(k, makeEntry(emp.id, date, status));
+            continue;
+        }
+
+        grid.set(k, makeEntry(emp.id, date, "WORK"))
+    }
+}
+
+const countWorking =(processId:number,date:string) :number =>{
+    let count = 0;
+
+    for(const empId of processEmployees.get(processId) ?? []){
+        if(grid.get(key(empId,date))?.status === "WORK") count++;
+    }
+
+    for(const emp of activeEmployees){
+        const cell = grid.get(key(emp.id, date));
+        if(cell?.status ==="WORK" && cell.cover_process_id === processId) count++;
+    }
+    return count;
+
+}
+
+return {entries:[...grid.values()], conflicts};
+
+}
+
