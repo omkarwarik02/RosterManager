@@ -1,6 +1,5 @@
-import { type Employee, type Process, type Assignment, type Holiday, type Leave, type RosterEntry, type Conflict, type RosterResult } from "./types";
+import { type Employee, type Process, type Assignment, type Holiday, type Leave, type RosterEntry, type Conflict, type RosterResult , type RosterStatus} from "./types";
 import { getMonthDays, getWeeks, isProcessOpen } from "./calendar";
-import type { RosterStatus } from "./types/types";
 
 
 
@@ -50,8 +49,8 @@ for(const a of assignments){
     list.push(process);
     employeeProcesses.set(a.employee_id, list);  
     const ids = processEmployees.get(a.process_id) ?? [];
-    ids?.push(a.employee_id);
-    processEmployees.set(process,ids);
+    ids.push(a.employee_id);
+    processEmployees.set(a.process_id,ids);
 }
 
 const approvedLeaves = new Map<string, Leave>();
@@ -117,6 +116,44 @@ const countWorking =(processId:number,date:string) :number =>{
     }
     return count;
 
+}
+
+const isSafeOff = (emp:Employee, date:string): boolean => {
+
+    const myProcesses = employeeProcesses.get(emp.id) ?? [];
+
+    for(const p of myProcesses){
+        if(!isProcessOpen(p, date,holidaySet)) continue;
+        if(countWorking(p.id, date) - 1 <  p.min_staff) return false;
+    }
+
+
+    return true;
+
+}
+
+for(const week of weeks){
+    if(week.length < 4) continue;
+
+    const needing = activeEmployees.filter((emp) => {
+        const myProcesses = employeeProcesses.get(emp.id)?? [];
+        if(myProcesses.length === 0) return false;
+
+        const offs = week.filter((d) => grid.get(key(emp.id,d))?.status === "WEEK_OFF").length;
+
+        return offs < emp.offs_per_week;
+    })
+
+    const candidates =(emp:Employee) : string[] =>
+        week.filter((d) =>{
+            const cell = grid.get(key(emp.id, d));
+            return cell?.status === "WORK" && !cell.is_manual;
+        });
+
+        const safeCount = (emp:Employee):number =>
+            candidates(emp).filter((d) => isSafeOff(emp,d)).length;
+
+        needing.sort((a,b) => safeCount(a)- safeCount(b));
 }
 
 return {entries:[...grid.values()], conflicts};
