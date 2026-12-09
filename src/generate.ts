@@ -8,13 +8,13 @@ import {
   type Conflict,
   type RosterResult,
   type RosterStatus,
-} from "./types";
+} from "./types/types";
 import {
   getDayOfWeek,
   getMonthDays,
   getWeeks,
   isProcessOpen,
-} from "./calendar";
+} from "./Calendar";
 
 export type ScheduleInput = {
   month: string;

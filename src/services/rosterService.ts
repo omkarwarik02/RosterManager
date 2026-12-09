@@ -38,10 +38,36 @@ function check<T>(result: { data: T | null; error: { message: string } | null },
   return result.data as T;
 }
 
+
+
+
+
+
+async function fetchAllEntries(from: string, to: string): Promise<RosterEntry[]> {
+  const pageSize = 1000;
+  const all: RosterEntry[] = [];
+
+  for (let start = 0; ; start += pageSize) {
+    const res = await supabase
+      .from("roster_entries")
+      .select("*")
+      .gte("date", from)
+      .lte("date", to)
+      .order("id")
+      .range(start, start + pageSize - 1);
+
+    const rows = check(res, "roster");
+    all.push(...rows);
+    if (rows.length < pageSize) break;   // last page
+  }
+
+  return all;
+}
+
 export async function loadMonth(month: string): Promise<MonthData> {
   const [from, to] = monthRange(month);
 
-  const [pods, brands, employees, processes, assignments, holidays, leaves, entries] =
+  const [pods, brands, employees, processes, assignments, holidays, leaves] =
     await Promise.all([
       supabase.from("pods").select("*").order("name"),
       supabase.from("brands").select("*").order("name"),
@@ -50,9 +76,10 @@ export async function loadMonth(month: string): Promise<MonthData> {
       supabase.from("assignments").select("*"),
       supabase.from("holidays").select("*").order("date"),
       supabase.from("leaves").select("*").gte("date", from).lte("date", to),
-      supabase.from("roster_entries").select("*").gte("date", from).lte("date", to),
+    
     ]);
-
+    const entries = await fetchAllEntries(from, to);
+    
   return {
     pods: check(pods, "pods"),
     brands: check(brands, "brands"),
@@ -61,7 +88,7 @@ export async function loadMonth(month: string): Promise<MonthData> {
     assignments: check(assignments, "assignments"),
     holidays: check(holidays, "holidays"),
     leaves: check(leaves, "leaves"),
-    entries: check(entries, "roster"),
+    entries
   };
 }
 
@@ -97,7 +124,7 @@ export async function generateAndSave(month: string): Promise<Conflict[]> {
       cover_process_id,
       note,
     }));
-  const ins = await supabase.from("roster_entries").insert(rows);
+  const ins = await supabase.from("roster_entries") .upsert(rows, { onConflict: "employee_id,date" });
   if (ins.error) throw new Error(`Could not save roster: ${ins.error.message}`);
 
   return result.conflicts;
