@@ -1,75 +1,37 @@
-# React + TypeScript + Vite
+# Smart Roster Manager
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Live: https://roster-manager-six.vercel.app
+One-line: what it does.
 
-Currently, two official plugins are available:
+## Features
+- (5–6 bullets: generate, weekly offs, conflicts, backups, add leave, manual edits, views)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Tech stack
+React + TypeScript + Tailwind (Vite), Supabase (Postgres), date-fns, deployed on Vercel.
 
-## React Compiler
+## Setup
+1. Clone, npm install
+2. .env.local with VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (see .env.example)
+3. Run supabase/schema.sql, then supabase/seed.sql in the Supabase SQL Editor
+4. npm run dev → open → Generate roster (January 2027)
+Reset demo data: run seed.sql again, then Generate.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Demo scenarios (January 2027)
+- Rahul on leave 12–13 Jan → GlowCo gaps, backups Sneha/Priya
+- Vikram on leave 8 Jan → Zestify CS gap
+- Ritu on leave 20 Jan → UrbanThread CS still covered, Retention gap
+- Isha's pending leave 15 Jan → ignored
 
-## Expanding the ESLint configuration
+## Tell us how you think
+1. How did you model employees, brands, processes, pods?
+2. How does the system generate a roster and check constraints?
+3. Single-resource brands vs multi-employee brands?
+4. What happens when someone running all of a brand's processes is unavailable?
+5. Conflicting requirements or insufficient staffing?
+6. What's automated vs under human control, and why?
+7. If the team and brands doubled, what would you change?
+8. With one more week, what would you improve first?
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
-
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+## Assumptions
+## How I used AI
+## Known limitations
